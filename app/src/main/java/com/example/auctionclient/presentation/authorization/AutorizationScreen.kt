@@ -50,7 +50,7 @@ fun AuthorizationScreen(
                 onClick = {
                     navController.navigate("login")
                 },
-                modifier = Modifier.padding(5.dp).fillMaxWidth(0.4f),
+                modifier = Modifier.padding(5.dp).fillMaxWidth(0.5f),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Purple40,
@@ -66,7 +66,7 @@ fun AuthorizationScreen(
                 onClick = {
                     navController.navigate("register")
                 },
-                modifier = Modifier.padding(5.dp).fillMaxWidth(0.4f),
+                modifier = Modifier.padding(5.dp).fillMaxWidth(0.5f),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Purple40,

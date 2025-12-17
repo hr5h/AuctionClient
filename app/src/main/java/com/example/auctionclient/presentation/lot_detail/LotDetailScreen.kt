@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -90,8 +89,8 @@ fun LotDetailScreen(
                     ) {
                         Text(
                             text = "Название: ${lot.title}",
-                            modifier = Modifier.padding(bottom = 4.dp, top = 10.dp),
-                            fontSize = 26.sp,
+                            modifier = Modifier.padding(bottom = 4.dp, top = 10.dp, end = 10.dp).weight(1f),
+                            fontSize = 18.sp,
                             fontWeight = FontWeight.Bold
                         )
                         AsyncImage(
@@ -99,6 +98,7 @@ fun LotDetailScreen(
                             contentDescription = "imageLot",
                             modifier = Modifier
                                 .size(100.dp)
+                                .padding(end = 5.dp)
                                 .clip(RoundedCornerShape(15.dp))
                                 .background(Color.LightGray),
                             contentScale = ContentScale.Crop

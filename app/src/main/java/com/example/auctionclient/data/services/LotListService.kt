@@ -6,12 +6,15 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
-import retrofit2.http.Path
+import retrofit2.http.Query
 
 interface LotListService {
 
     @GET("lots/")
     suspend fun getLots(@Header("Authorization") token: String): List<Lot>
+
+    @GET("lots/search")
+    suspend fun getSearchingLots(@Header("Authorization") token: String, @Query("query") query: String): List<Lot>
 
     @GET("lots/me")
     suspend fun getWinningLots(@Header("Authorization") token: String): List<Lot>

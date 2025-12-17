@@ -66,15 +66,25 @@ class LotListViewModel @Inject constructor(
         when(value) {
             "Все лоты" -> {
                 viewModelScope.launch {
-                    getLots()
+                    getSearchingLots()
+                    changeShowSearch(true)
                 }
             }
             "Выигранные лоты" -> {
                 viewModelScope.launch {
                     getWinningLots()
+                    changeShowSearch(false)
                 }
             }
         }
+    }
+
+    fun changeQuery(value: String) {
+        _lotListState.update { it.copy(query = value) }
+    }
+
+    private fun changeShowSearch(value: Boolean) {
+        _lotListState.update { it.copy(showSearch = value) }
     }
 
     fun submitLot() {
@@ -96,6 +106,7 @@ class LotListViewModel @Inject constructor(
                 launch(Dispatchers.Main) {
                     Toast.makeText(context, "Лот добавлен", Toast.LENGTH_SHORT).show()
                 }
+                getSearchingLots()
             }
         } else {
             Toast.makeText(context, "Лот не добавлен", Toast.LENGTH_SHORT).show()
@@ -105,6 +116,18 @@ class LotListViewModel @Inject constructor(
     suspend fun getLots() {
         lots.clear()
         lots.addAll(lotListRepository.getLots())
+    }
+
+    fun getSearchingLots() {
+        viewModelScope.launch {
+            lots.clear()
+            val query = lotListState.value.query
+            if(query.isEmpty()) {
+                lots.addAll(lotListRepository.getLots())
+            } else {
+                lots.addAll(lotListRepository.getSearchingLots(query))
+            }
+        }
     }
 
     private suspend fun getWinningLots() {

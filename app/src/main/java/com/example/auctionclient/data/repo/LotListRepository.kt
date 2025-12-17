@@ -1,13 +1,11 @@
 package com.example.auctionclient.data.repo
 
-import android.util.Base64
 import android.util.Log
 import com.example.auctionclient.data.entities.LotApi
 import com.example.auctionclient.data.services.LotListService
 import com.example.auctionclient.data.sockets.StompClient
 import com.example.auctionclient.data.utils.InternetChecker
 import com.example.auctionclient.domain.Lot
-import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
@@ -16,6 +14,7 @@ import javax.inject.Inject
 interface LotListRepository {
 
     suspend fun getLots(): List<Lot>
+    suspend fun getSearchingLots(query: String): List<Lot>
     suspend fun getWinningLots(): List<Lot>
     suspend fun createLot(title: String, description: String, imageUrl: String, startPrice: Float)
 }
@@ -33,9 +32,18 @@ class LotListRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun getSearchingLots(query: String): List<Lot> {
+        if (!internetChecker.isInternetAvailable()) return emptyList()
+        return lotListService.getSearchingLots("Bearer ${stompClient.token}", query).map { lot ->
+            Log.d("MyLog", lot.toString())
+            lot.copy(endTime = extractTime(lot.endTime ?: ""))
+        }
+    }
+
     override suspend fun getWinningLots(): List<Lot> {
         if (!internetChecker.isInternetAvailable()) return emptyList()
         return lotListService.getWinningLots("Bearer ${stompClient.token}").map { lot ->
+            Log.d("MyLog", lot.toString())
             lot.copy(endTime = extractTime(lot.endTime ?: ""))
         }
     }
