@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.auctionclient.data.repo.LotListRepository
+import com.example.auctionclient.domain.Assistant
 import com.example.auctionclient.domain.Lot
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -59,6 +60,14 @@ class LotListViewModel @Inject constructor(
 
     fun changeEndTime(value: String) {
         _lotState.update { it.copy(endTime = value.toFloat()) }
+    }
+
+    fun changeRequest(value: String) {
+        _lotState.update { it.copy(request = value) }
+    }
+
+    private fun changeGeneratedLot(value: Assistant.GeneratedLot) {
+        _lotState.update { it.copy(generatedLot = value) }
     }
 
     fun changeLotList(value: String) {
@@ -133,5 +142,50 @@ class LotListViewModel @Inject constructor(
     private suspend fun getWinningLots() {
         lots.clear()
         lots.addAll(lotListRepository.getWinningLots())
+    }
+
+    fun generateLot() {
+        viewModelScope.launch {
+            val result = lotListRepository.generateLot(_lotState.value.request)
+            when {
+                result is Assistant.GeneratedLot -> changeGeneratedLot(result)
+            }
+        }
+    }
+
+    fun changeGenerateLot() {
+        viewModelScope.launch {
+            val generatedLot = _lotState.value.generatedLot ?: return@launch
+            val result = lotListRepository.changeGenerateLot(_lotState.value.request, generatedLot)
+            when {
+                result is Assistant.GeneratedLot -> changeGeneratedLot(result)
+            }
+        }
+    }
+
+    fun submitGenerateLot() {
+        if (_lotState.value.generatedLot != null &&
+            _lotState.value.generatedLot!!.title != "" &&
+            _lotState.value.generatedLot!!.description != "" &&
+            _lotState.value.generatedLot!!.imageUrl != "" &&
+            _lotState.value.generatedLot!!.startPrice > 0f
+        ) {
+            viewModelScope.launch {
+                lotListRepository.createLot(
+                    _lotState.value.generatedLot!!.title,
+                    _lotState.value.generatedLot!!.description.substring(0, 250) + "...",
+                    _lotState.value.generatedLot!!.imageUrl,
+                    _lotState.value.generatedLot!!.startPrice
+                )
+                _lotState.update { LotState() }
+                showDialogLot(false)
+                launch(Dispatchers.Main) {
+                    Toast.makeText(context, "Лот добавлен", Toast.LENGTH_SHORT).show()
+                }
+                getSearchingLots()
+            }
+        } else {
+            Toast.makeText(context, "Лот не добавлен", Toast.LENGTH_SHORT).show()
+        }
     }
 }

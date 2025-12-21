@@ -1,11 +1,15 @@
 package com.example.auctionclient.data.repo
 
 import android.util.Log
+import com.example.auctionclient.data.entities.FollowUpGenerationRequest
 import com.example.auctionclient.data.entities.LotApi
+import com.example.auctionclient.data.entities.LotGenerationRequest
 import com.example.auctionclient.data.services.LotListService
 import com.example.auctionclient.data.sockets.StompClient
 import com.example.auctionclient.data.utils.InternetChecker
+import com.example.auctionclient.domain.Assistant
 import com.example.auctionclient.domain.Lot
+import com.example.auctionclient.domain.mapToDomain
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
@@ -17,6 +21,8 @@ interface LotListRepository {
     suspend fun getSearchingLots(query: String): List<Lot>
     suspend fun getWinningLots(): List<Lot>
     suspend fun createLot(title: String, description: String, imageUrl: String, startPrice: Float)
+    suspend fun generateLot(request: String): Assistant
+    suspend fun changeGenerateLot(request: String, generatedLot: Assistant.GeneratedLot): Assistant
 }
 
 class LotListRepositoryImpl @Inject constructor(
@@ -63,5 +69,28 @@ class LotListRepositoryImpl @Inject constructor(
 
         val outputFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
         return date?.let { outputFormat.format(it) } ?: ""
+    }
+
+    override suspend fun generateLot(request: String): Assistant {
+        val result = lotListService.generateLot(
+            token = "Bearer ${stompClient.token}",
+            sessionId = "0",
+            userRequest = LotGenerationRequest(request)
+        )
+
+        return result.mapToDomain()
+    }
+
+    override suspend fun changeGenerateLot(request: String, generatedLot: Assistant.GeneratedLot): Assistant {
+        val result = lotListService.changeGenerateLot(
+            token = "Bearer ${stompClient.token}",
+            request = FollowUpGenerationRequest(
+                userRequest = request,
+                sessionId = "0",
+                generatedLot = generatedLot
+            )
+        )
+
+        return result.mapToDomain()
     }
 }

@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -135,7 +136,7 @@ fun LotListScreen(
                     changeSelected = viewModel::changeLotList
                 )
                 Spacer(modifier = Modifier.height(10.dp))
-                if(lotListState.showSearch) {
+                if (lotListState.showSearch) {
                     OutlinedTextField(
                         value = lotListState.query,
                         onValueChange = { viewModel.changeQuery(it) },
@@ -201,12 +202,16 @@ fun LotListScreen(
                 DialogLot(
                     onDismiss = { viewModel.showDialogLot(false) },
                     submitLot = viewModel::submitLot,
+                    submitGenerateLot = viewModel::submitGenerateLot,
+                    generateLot = viewModel::generateLot,
+                    changeGenerateLot = viewModel::changeGenerateLot,
                     lotState = lotState,
                     changeTitle = viewModel::changeTitle,
                     changeDescription = viewModel::changeDescription,
                     changeImageUrl = viewModel::changeImageUrl,
                     changeStartPrice = viewModel::changeStartPrice,
                     changeEndTime = viewModel::changeEndTime,
+                    changeRequest = viewModel::changeRequest
                 )
             }
         }
@@ -232,7 +237,8 @@ fun LotView(
                 .padding(10.dp),
         ) {
             AsyncImage(
-                model = lot.imageUrl ?: "https://masterpiecer-images.s3.yandex.net/5fab5867404521d:upscaled",
+                model = lot.imageUrl
+                    ?: "https://masterpiecer-images.s3.yandex.net/5fab5867404521d:upscaled",
                 contentDescription = "imageLot",
                 modifier = Modifier
                     .size(120.dp)
@@ -306,12 +312,16 @@ fun LotView(
 fun DialogLot(
     onDismiss: () -> Unit,
     submitLot: () -> Unit,
+    submitGenerateLot: () -> Unit,
+    generateLot: () -> Unit,
+    changeGenerateLot: () -> Unit,
     lotState: State<LotState>,
     changeTitle: (String) -> Unit,
     changeDescription: (String) -> Unit,
     changeImageUrl: (String) -> Unit,
     changeStartPrice: (String) -> Unit,
     changeEndTime: (String) -> Unit,
+    changeRequest: (String) -> Unit,
 ) {
     Dialog(
         onDismissRequest = {
@@ -329,40 +339,202 @@ fun DialogLot(
                     .padding(15.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                LotDialogTextField("Название:", lotState.value.title, changeTitle, false)
-                LotDialogTextField(
-                    "Описание:",
-                    lotState.value.description,
-                    changeDescription,
-                    false
-                )
-                LotDialogTextField("Изображение:", lotState.value.imageUrl, changeImageUrl, false)
-                LotDialogTextField(
-                    "Стартовая цена:",
-                    lotState.value.startPrice.toString(),
-                    changeStartPrice,
-                    true
-                )
-                LotDialogTextField(
-                    "Время лота:",
-                    lotState.value.endTime.toString(),
-                    changeEndTime,
-                    true
-                )
+                var manualCreate by remember { mutableStateOf(true) }
+                var isChangeGenerateLot by remember { mutableStateOf(false) }
+                val keyboardController = LocalSoftwareKeyboardController.current
                 Button(
                     onClick = {
-                        submitLot()
+                        manualCreate = !manualCreate
                     },
-                    modifier = Modifier.padding(15.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Purple40,
                         contentColor = Color.White
                     )
                 ) {
-                    Text(
-                        text = "Создать лот",
+                    Text(text = "Generate with ${if (manualCreate) "AI" else "Manual"}")
+                }
+                if (manualCreate) {
+                    LotDialogTextField(
+                        "Название:",
+                        lotState.value.title,
+                        changeTitle,
+                        false
                     )
+                    LotDialogTextField(
+                        "Описание:",
+                        lotState.value.description,
+                        changeDescription,
+                        false
+                    )
+                    LotDialogTextField(
+                        "Изображение:",
+                        lotState.value.imageUrl,
+                        changeImageUrl,
+                        false
+                    )
+                    LotDialogTextField(
+                        "Стартовая цена:",
+                        lotState.value.startPrice.toString(),
+                        changeStartPrice,
+                        true
+                    )
+                    LotDialogTextField(
+                        "Время лота:",
+                        lotState.value.endTime.toString(),
+                        changeEndTime,
+                        true
+                    )
+                    Button(
+                        onClick = {
+                            submitLot()
+                        },
+                        modifier = Modifier.padding(15.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Purple40,
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Text(
+                            text = "Создать лот",
+                        )
+                    }
+                } else {
+                    if (lotState.value.generatedLot == null) {
+                        LotDialogTextField(
+                            "Запрос:",
+                            lotState.value.request,
+                            changeRequest,
+                            false
+                        )
+                        Button(
+                            onClick = {
+                                generateLot()
+                                keyboardController?.hide()
+                            },
+                            modifier = Modifier.padding(15.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Purple40,
+                                contentColor = Color.White
+                            )
+                        ) {
+                            Text(
+                                text = "Отправить запрос",
+                            )
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            if (isChangeGenerateLot) {
+                                item {
+                                    LotDialogTextField(
+                                        "Что изменить:",
+                                        lotState.value.request,
+                                        changeRequest,
+                                        false
+                                    )
+                                    Button(
+                                        onClick = {
+                                            changeGenerateLot()
+                                            keyboardController?.hide()
+                                            isChangeGenerateLot = false
+                                        },
+                                        modifier = Modifier.padding(15.dp),
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = Purple40,
+                                            contentColor = Color.White
+                                        )
+                                    ) {
+                                        Text(
+                                            text = "Отправить запрос",
+                                        )
+                                    }
+                                }
+                            }
+                            item {
+                                LotDialogTextField(
+                                    "Название:",
+                                    lotState.value.generatedLot!!.title,
+                                    {},
+                                    false,
+                                    true,
+                                    false
+                                )
+                            }
+                            item {
+                                LotDialogTextField(
+                                    "Описание:",
+                                    lotState.value.generatedLot!!.description,
+                                    changeDescription,
+                                    false,
+                                    true,
+                                    false
+                                )
+                            }
+                            item {
+                                LotDialogTextField(
+                                    "Изображение:",
+                                    lotState.value.generatedLot!!.imageUrl,
+                                    changeImageUrl,
+                                    false,
+                                    true,
+                                    false
+                                )
+                            }
+                            item {
+                                LotDialogTextField(
+                                    "Стартовая цена:",
+                                    lotState.value.generatedLot!!.startPrice.toString(),
+                                    changeStartPrice,
+                                    true,
+                                    true,
+                                    false
+                                )
+                            }
+                            if (!isChangeGenerateLot) {
+                                item {
+                                    Button(
+                                        onClick = {
+                                            submitGenerateLot()
+                                        },
+                                        modifier = Modifier.padding(start = 15.dp, end = 15.dp, top = 5.dp, bottom = 5.dp),
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = Purple40,
+                                            contentColor = Color.White
+                                        )
+                                    ) {
+                                        Text(
+                                            text = "Создать лот",
+                                        )
+                                    }
+                                }
+                                item {
+                                    Button(
+                                        onClick = {
+                                            isChangeGenerateLot = true
+                                        },
+                                        modifier = Modifier.padding(start = 15.dp, end = 15.dp, top = 5.dp, bottom = 5.dp),
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = Purple40,
+                                            contentColor = Color.White
+                                        )
+                                    ) {
+                                        Text(
+                                            text = "Изменить лот",
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -376,6 +548,8 @@ fun LotDialogTextField(
     value: String,
     onValueChanged: (String) -> Unit,
     isNumber: Boolean,
+    readOnly: Boolean = false,
+    singleLine: Boolean = true
 ) {
     OutlinedTextField(
         value = value,
@@ -384,7 +558,8 @@ fun LotDialogTextField(
             .fillMaxWidth()
             .padding(start = 20.dp, end = 20.dp, bottom = 10.dp),
         shape = RoundedCornerShape(10.dp),
-        singleLine = true,
+        singleLine = singleLine,
+        readOnly = readOnly,
         keyboardOptions = if (isNumber) KeyboardOptions(
             keyboardType = KeyboardType.Number,
             imeAction = ImeAction.Done
