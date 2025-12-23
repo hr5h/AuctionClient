@@ -202,7 +202,7 @@ fun LotListScreen(
                 DialogLot(
                     onDismiss = { viewModel.showDialogLot(false) },
                     submitLot = viewModel::submitLot,
-                    submitGenerateLot = viewModel::submitGenerateLot,
+                    submitGenerateLot = viewModel::clearRequest,
                     generateLot = viewModel::generateLot,
                     changeGenerateLot = viewModel::changeGenerateLot,
                     lotState = lotState,

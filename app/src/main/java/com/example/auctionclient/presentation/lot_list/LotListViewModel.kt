@@ -163,6 +163,12 @@ class LotListViewModel @Inject constructor(
         }
     }
 
+    fun clearRequest() {
+        viewModelScope.launch {
+            _lotState.update { LotState() }
+        }
+    }
+
     fun submitGenerateLot() {
         if (_lotState.value.generatedLot != null &&
             _lotState.value.generatedLot!!.title != "" &&
